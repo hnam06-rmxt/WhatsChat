@@ -14,7 +14,10 @@
 3. Server chay o http://localhost:8080
 
 ## Chay client
-`cd client` -> `npm run dev` -> http://localhost:5173
+Can Node.js 20.19+ (Vite 8).
+1. `cd client` -> `npm install` (lan dau)
+2. `npm run dev` -> http://localhost:5173
+3. Server khong o `http://localhost:8080` thi tao file `client/.env.local` voi dong `VITE_API_URL=http://<host>:<port>`
 
 ## API chinh
 | Method | Path | Mo ta |
