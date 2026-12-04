@@ -10,26 +10,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-  servlet:
-    multipart:
-      max-file-size: 10MB
-      max-request-size: 11MB
-  mail:
-    host: ${SMTP_HOST:localhost}
-    port: ${SMTP_PORT:1025}
-    username: ${SMTP_USERNAME:}
-    password: ${SMTP_PASSWORD:}
-    properties:
-      "[mail.smtp.auth]": ${SMTP_AUTH:false}
-      "[mail.smtp.starttls.required]": ${SMTP_STARTTLS:false}
-      "[mail.smtp.connectiontimeout]": 5000
-      "[mail.smtp.timeout]": 5000
-      "[mail.smtp.writetimeout]": 5000
   flyway:
     enabled: true
 
 app:
-  mail-from: ${SMTP_FROM:whatschat@localhost}
   cors-origin: http://localhost:5173
   jwt:
     # >= 32 ky tu. Doi bang bien moi truong JWT_SECRET khi deploy.

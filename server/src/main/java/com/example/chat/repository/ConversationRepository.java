@@ -1,17 +1,13 @@
 package com.example.chat.repository;
 
 import com.example.chat.entity.Conversation;
-import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ConversationRepository extends JpaRepository<Conversation, Long> {
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Conversation> findLockedById(Long id);
 
     @Query(value = """
         SELECT c.id FROM conversations c

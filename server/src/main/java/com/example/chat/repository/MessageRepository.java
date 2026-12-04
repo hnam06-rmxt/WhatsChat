@@ -2,14 +2,12 @@ package com.example.chat.repository;
 
 import com.example.chat.entity.Message;
 import java.util.List;
-import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface MessageRepository extends JpaRepository<Message, Long> {
-    Optional<Message> findByIdAndConversationId(Long id, Long conversationId);
 
     /** Phan trang cursor: lay `limit` tin cu hon beforeId (khong dung OFFSET). */
     @Query("SELECT m FROM Message m WHERE m.conversationId = :cid AND (:beforeId IS NULL OR m.id < :beforeId) ORDER BY m.id DESC")
