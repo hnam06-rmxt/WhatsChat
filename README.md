@@ -19,14 +19,37 @@ Can Node.js 20.19+ (Vite 8).
 2. `npm run dev` -> http://localhost:5173
 3. Server khong o `http://localhost:8080` thi tao file `client/.env.local` voi dong `VITE_API_URL=http://<host>:<port>`
 
+## Email đăng ký
+
+Server mặc định gửi qua SMTP local ở `localhost:1025`. Có thể cấu hình
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_AUTH`, `SMTP_USERNAME`,
+`SMTP_PASSWORD` và `SMTP_STARTTLS` (bắt buộc STARTTLS nếu đặt `true`).
+
 ## API chinh
 | Method | Path | Mo ta |
 |---|---|---|
-| POST | /api/auth/register, /api/auth/login | tra ve `{token, user}` |
-| GET | /api/users?q= | tim user |
+| POST | /api/auth/register `{username, displayName, email}` | 201, trả người dùng và gửi mật khẩu tạm qua email. SMTP lỗi trả 503 và hủy tạo tài khoản. |
+| POST | /api/auth/login `{username, password}` | 200, trả `{mustChangePassword: true, changePasswordToken}` nếu cần đổi mật khẩu. Token này có hạn 10 phút và chỉ dùng để đổi mật khẩu lần đầu. Khi đã đổi, trả `{token, user, mustChangePassword: false}`. |
+| POST | /api/auth/change-password `{changePasswordToken, temporaryPassword, newPassword, confirmPassword}` | Dùng một lần. Nhập lại mật khẩu tạm từ email. Mật khẩu mới và xác nhận phải trùng khớp. Mật khẩu mới cần ít nhất 8 ký tự và tối đa 72 byte UTF-8, gồm chữ hoa, chữ thường, số, ký tự đặc biệt và phải khác mật khẩu tạm. Thành công trả JWT. |
+| GET | /api/users?q=&page=0&limit=20 | Danh sách tài khoản theo tên đăng nhập, lọc theo tên hoặc username. `q` có thể bỏ qua. |
+| GET | /api/users/presence | Danh sách ID đang trực tuyến và số phiên bản của trạng thái. |
+| GET | /api/users/me | Hồ sơ tài khoản hiện tại. |
+| PUT | /api/users/me/avatar | Tải ảnh PNG/JPEG bằng trường multipart `file`, tối đa 5 MB và 24 megapixel. |
+| GET | /api/users/{id}/avatar | Ảnh đại diện PNG, cần JWT. |
+| PUT | /api/users/me/password `{currentPassword, newPassword, confirmPassword}` | Đổi mật khẩu hồ sơ, cần JWT. |
 | GET | /api/conversations | sidebar (tin cuoi + so tin chua doc) |
 | POST | /api/conversations/direct `{userId}` | mo/tao chat 1-1 |
-| POST | /api/conversations/group `{name, memberIds}` | tao nhom |
+| POST | /api/conversations/group `{name, memberIds}` | Tạo nhóm từ 3 tài khoản khác nhau, tính cả chủ nhóm. |
+| GET | /api/conversations/{id}/state | Thành viên, quyền, mốc đã xem, tin ghim và yêu cầu đang chờ. |
+| POST | /api/conversations/{id}/messages/attachment | Gửi multipart `file` tối đa 10 MB, kèm `content` nếu muốn. |
+| GET | /api/conversations/{id}/messages/{messageId}/attachment | Tải file, cần JWT của thành viên hội thoại. |
+| PUT, DELETE | /api/conversations/{id}/pin | Ghim một tin bằng `{messageId}` hoặc bỏ ghim. |
+| POST | /api/conversations/{id}/members `{userId}` | Chủ nhóm hoặc quản trị viên thêm thành viên. |
+| POST | /api/conversations/{id}/member-requests `{userId}` | Thành viên đề xuất một người vào nhóm. |
+| POST | /api/conversations/{id}/member-requests/{userId}/review `{approve}` | Chủ nhóm hoặc quản trị viên duyệt hoặc từ chối. |
+| DELETE | /api/conversations/{id}/members/{userId} | Chủ nhóm xóa quản trị viên hoặc thành viên, quản trị viên xóa thành viên thường. |
+| PUT | /api/conversations/{id}/members/{userId}/role `{role}` | Chủ nhóm đặt quyền `ADMIN` hoặc `MEMBER`. |
+| DELETE | /api/conversations/{id} | Chỉ chủ nhóm xóa nhóm. |
 | GET | /api/conversations/{id}/messages?beforeId=&limit= | lich su, phan trang cursor |
 | POST | /api/conversations/{id}/messages `{content}` | gui tin |
 | POST | /api/conversations/{id}/read `{messageId}` | danh dau da doc |
@@ -34,4 +57,6 @@ Can Node.js 20.19+ (Vite 8).
 ## WebSocket (STOMP)
 - Ket noi `ws://localhost:8080/ws`, header CONNECT `Authorization: Bearer <jwt>`
 - Gui: `/app/chat.send` `{conversationId, content}`
-- Nhan: subscribe `/topic/conversations.{id}`
+- Nhận tin bằng `/topic/conversations.{id}`. Màn hình chat tải 15 tin gần nhất và tải tiếp bằng `beforeId` khi cuộn lên.
+- Nhận cập nhật hội thoại bằng `/user/queue/conversation-changes` để đồng bộ trạng thái đã xem, ghim và thành viên.
+- Nhận trạng thái online bằng `/topic/presence`. Trạng thái được lưu trong bộ nhớ của một backend và tính theo số kết nối đang mở.
