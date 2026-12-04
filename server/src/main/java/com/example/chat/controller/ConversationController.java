@@ -4,10 +4,15 @@ import com.example.chat.dto.Dtos.*;
 import com.example.chat.service.ConversationService;
 import com.example.chat.service.MessageService;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/conversations")
@@ -46,6 +51,40 @@ public class ConversationController {
     @ResponseStatus(HttpStatus.CREATED)
     public MessageDto send(Authentication a, @PathVariable Long id, @Valid @RequestBody SendRequest r) {
         return messages.send(uid(a), id, r.content());
+    }
+
+    @GetMapping("/{id}/state")
+    public ConversationState state(Authentication actor, @PathVariable Long id) {
+        return conversations.state(uid(actor), id);
+    }
+
+    @PostMapping(value = "/{id}/messages/attachment", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public MessageDto attach(Authentication actor, @PathVariable Long id, @RequestParam MultipartFile file,
+                             @RequestParam(defaultValue = "") String content) {
+        return messages.sendFile(uid(actor), id, content, file);
+    }
+
+    @GetMapping("/{id}/messages/{messageId}/attachment")
+    public ResponseEntity<byte[]> attachment(Authentication actor, @PathVariable Long id,
+                                              @PathVariable Long messageId) {
+        var attachment = messages.attachment(uid(actor), id, messageId);
+        String disposition = ContentDisposition.attachment()
+                .filename(attachment.filename(), StandardCharsets.UTF_8).build().toString();
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header("Content-Disposition", disposition).body(attachment.bytes());
+    }
+
+    @PutMapping("/{id}/pin")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void pin(Authentication actor, @PathVariable Long id, @Valid @RequestBody PinRequest request) {
+        messages.pin(uid(actor), id, request.messageId());
+    }
+
+    @DeleteMapping("/{id}/pin")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unpin(Authentication actor, @PathVariable Long id) {
+        messages.pin(uid(actor), id, null);
     }
 
     @PostMapping("/{id}/read")

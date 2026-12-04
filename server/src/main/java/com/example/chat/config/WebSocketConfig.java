@@ -2,23 +2,27 @@ package com.example.chat.config;
 
 import com.example.chat.repository.ConversationMemberRepository;
 import com.example.chat.security.JwtService;
+import com.example.chat.service.ConversationNotifications;
+import com.example.chat.service.PresenceService;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessagingException;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
-import org.springframework.scheduling.TaskScheduler;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
@@ -38,15 +42,17 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final JwtService jwt;
     private final ConversationMemberRepository members;
     private final String corsOrigin;
-    private final TaskScheduler heartbeatScheduler;
+    private final PresenceService presence;
+
+    @Autowired @Lazy @Qualifier("messageBrokerTaskScheduler")
+    private TaskScheduler heartbeatScheduler;
 
     public WebSocketConfig(JwtService jwt, ConversationMemberRepository members,
-                           @Value("${app.cors-origin}") String corsOrigin,
-                           @Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler heartbeatScheduler) {
+                           @Lazy PresenceService presence, @Value("${app.cors-origin}") String corsOrigin) {
         this.jwt = jwt;
         this.members = members;
         this.corsOrigin = corsOrigin;
-        this.heartbeatScheduler = heartbeatScheduler;
+        this.presence = presence;
     }
 
     @Override
@@ -56,10 +62,28 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        registry.enableSimpleBroker("/topic")
-                .setHeartbeatValue(new long[] {10000, 10000}) // phat hien ket noi chet
-                .setTaskScheduler(heartbeatScheduler);
+        registry.enableSimpleBroker("/topic", "/queue")
+                .setTaskScheduler(heartbeatScheduler)
+                .setHeartbeatValue(new long[]{10000, 10000});
         registry.setApplicationDestinationPrefixes("/app");
+    }
+
+    @Override
+    public void configureClientOutboundChannel(ChannelRegistration registration) {
+        registration.interceptors(new ChannelInterceptor() {
+            @Override
+            public Message<?> preSend(Message<?> message, MessageChannel channel) {
+                String destination = SimpMessageHeaderAccessor.getDestination(message.getHeaders());
+                if (destination == null) return message;
+                Matcher topic = TOPIC.matcher(destination);
+                if (!topic.matches()) return message;
+
+                Long userId = presence.userForSession(SimpMessageHeaderAccessor.getSessionId(message.getHeaders()));
+                // The subscription may predate a removal from the group.
+                return userId != null && members.existsByConversationIdAndUserId(Long.valueOf(topic.group(1)), userId)
+                        ? message : null;
+            }
+        });
     }
 
     @Override
@@ -70,7 +94,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 StompHeaderAccessor acc = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
                 if (acc == null) return message;
 
-                if (StompCommand.CONNECT.equals(acc.getCommand())) {
+                if (StompCommand.CONNECT.equals(acc.getCommand()) || StompCommand.STOMP.equals(acc.getCommand())) {
                     String h = acc.getFirstNativeHeader("Authorization");
                     if (h == null || !h.startsWith("Bearer ")) throw new MessagingException("Missing token");
                     try {
@@ -81,11 +105,17 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     }
                 } else if (StompCommand.SUBSCRIBE.equals(acc.getCommand())) {
                     if (acc.getUser() == null) throw new MessagingException("Unauthenticated");
+                    if (PresenceService.TOPIC.equals(acc.getDestination())
+                            || ConversationNotifications.SUBSCRIPTION.equals(acc.getDestination())) return message;
                     Matcher m = TOPIC.matcher(String.valueOf(acc.getDestination()));
                     if (!m.matches()) throw new MessagingException("Destination not allowed");
                     Long userId = Long.valueOf(acc.getUser().getName());
                     if (!members.existsByConversationIdAndUserId(Long.valueOf(m.group(1)), userId))
                         throw new MessagingException("Not a member");
+                } else if (StompCommand.SEND.equals(acc.getCommand())) {
+                    if (acc.getUser() == null || !"/app/chat.send".equals(acc.getDestination())) {
+                        throw new MessagingException("Destination not allowed");
+                    }
                 }
                 return message;
             }
