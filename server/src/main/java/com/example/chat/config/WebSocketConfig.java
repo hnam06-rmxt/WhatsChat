@@ -5,8 +5,10 @@ import com.example.chat.security.JwtService;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessagingException;
@@ -16,6 +18,7 @@ import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
@@ -35,12 +38,15 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final JwtService jwt;
     private final ConversationMemberRepository members;
     private final String corsOrigin;
+    private final TaskScheduler heartbeatScheduler;
 
     public WebSocketConfig(JwtService jwt, ConversationMemberRepository members,
-                           @Value("${app.cors-origin}") String corsOrigin) {
+                           @Value("${app.cors-origin}") String corsOrigin,
+                           @Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler heartbeatScheduler) {
         this.jwt = jwt;
         this.members = members;
         this.corsOrigin = corsOrigin;
+        this.heartbeatScheduler = heartbeatScheduler;
     }
 
     @Override
@@ -50,7 +56,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        registry.enableSimpleBroker("/topic");
+        registry.enableSimpleBroker("/topic")
+                .setHeartbeatValue(new long[] {10000, 10000}) // phat hien ket noi chet
+                .setTaskScheduler(heartbeatScheduler);
         registry.setApplicationDestinationPrefixes("/app");
     }
 

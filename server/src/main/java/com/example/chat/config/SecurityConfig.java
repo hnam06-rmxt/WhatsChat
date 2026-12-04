@@ -29,7 +29,7 @@ public class SecurityConfig {
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/api/auth/**", "/ws/**").permitAll() // /ws xac thuc o tang STOMP
+                .requestMatchers("/api/auth/**", "/ws/**", "/error").permitAll() // /ws xac thuc o tang STOMP; /error de tra dung ma loi 400/403/404/409
                 .anyRequest().authenticated())
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
