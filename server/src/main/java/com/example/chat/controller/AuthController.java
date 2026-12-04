@@ -3,8 +3,7 @@ package com.example.chat.controller;
 import com.example.chat.dto.Dtos.*;
 import com.example.chat.service.AuthService;
 import jakarta.validation.Valid;
-import java.util.List;
-import org.springframework.security.core.Authentication;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,14 +14,15 @@ public class AuthController {
     public AuthController(AuthService auth) { this.auth = auth; }
 
     @PostMapping("/auth/register")
-    public AuthResponse register(@Valid @RequestBody RegisterRequest r) { return auth.register(r); }
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserDto register(@Valid @RequestBody RegisterRequest r) { return auth.register(r); }
 
     @PostMapping("/auth/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest r) { return auth.login(r); }
 
-    @GetMapping("/users/me")
-    public UserDto me(Authentication a) { return auth.me((Long) a.getPrincipal()); }
+    @PostMapping("/auth/change-password")
+    public AuthResponse changePassword(@Valid @RequestBody FirstPasswordRequest r) {
+        return auth.changePassword(r);
+    }
 
-    @GetMapping("/users")
-    public List<UserDto> search(@RequestParam String q) { return auth.search(q); }
 }
