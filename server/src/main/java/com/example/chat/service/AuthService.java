@@ -21,10 +21,11 @@ public class AuthService {
     }
 
     public AuthResponse register(RegisterRequest r) {
-        if (users.existsByUsername(r.username()))
+        String username = r.username().trim().toLowerCase();
+        if (users.existsByUsername(username))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username da ton tai");
         User u = new User();
-        u.setUsername(r.username().trim().toLowerCase());
+        u.setUsername(username);
         u.setDisplayName(r.displayName().trim());
         u.setPasswordHash(encoder.encode(r.password()));
         users.save(u);
