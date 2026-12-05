@@ -5,4 +5,5 @@ target/
 *.iml
 .vscode/
 .env
+smtp.properties
 *.log

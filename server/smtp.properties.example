@@ -1,0 +1,8 @@
+# Chep file nay thanh smtp.properties (cung thu muc server/) va dien tai khoan gui mail.
+# Gmail: bat xac minh 2 buoc, tao "Mat khau ung dung" tai https://myaccount.google.com/apppasswords
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_AUTH=true
+SMTP_STARTTLS=true
+SMTP_USERNAME=ten.ban@gmail.com
+SMTP_PASSWORD=mat-khau-ung-dung-16-ky-tu
