@@ -1,14 +1,15 @@
 import { Badge } from '@/components/ui/badge'
-import { formatListTime } from '@/lib/format'
+import { formatListTime, messageSummary } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import UserAvatar from './UserAvatar'
 
 function preview(conversation, meId) {
   const last = conversation.lastMessage
   if (!last) return conversation.type === 'GROUP' ? 'Nhóm mới, chưa có tin nhắn' : 'Chưa có tin nhắn'
-  if (last.senderId === meId) return `Bạn: ${last.content}`
-  if (conversation.type === 'GROUP') return `${last.senderName}: ${last.content}`
-  return last.content
+  const text = messageSummary(last)
+  if (last.senderId === meId) return `Bạn: ${text}`
+  if (conversation.type === 'GROUP') return `${last.senderName}: ${text}`
+  return text
 }
 
 export default function ConversationItem({ conversation, meId, active, onSelect }) {
@@ -24,7 +25,12 @@ export default function ConversationItem({ conversation, meId, active, onSelect 
         active ? 'bg-accent text-accent-foreground' : 'hover:bg-muted',
       )}
     >
-      <UserAvatar name={conversation.name} group={conversation.type === 'GROUP'} />
+      <UserAvatar
+        name={conversation.name}
+        group={conversation.type === 'GROUP'}
+        userId={conversation.peerId}
+        showPresence={conversation.type === 'DIRECT'}
+      />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           <span className={cn('truncate', unread ? 'font-semibold' : 'font-medium')}>{conversation.name}</span>

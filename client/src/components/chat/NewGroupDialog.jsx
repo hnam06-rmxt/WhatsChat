@@ -59,7 +59,7 @@ export default function NewGroupDialog({ open, onOpenChange, meId, onCreate }) {
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>Tạo nhóm</DialogTitle>
-            <DialogDescription>Đặt tên nhóm và chọn ít nhất một người để thêm vào.</DialogDescription>
+            <DialogDescription>Nhóm cần ít nhất 3 người, tính cả bạn: hãy chọn thêm từ 2 người trở lên.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2">
@@ -118,7 +118,7 @@ export default function NewGroupDialog({ open, onOpenChange, meId, onCreate }) {
                         picked && 'bg-accent text-accent-foreground hover:bg-accent',
                       )}
                     >
-                      <UserAvatar name={u.displayName} size="sm" />
+                      <UserAvatar name={u.displayName} userId={u.id} avatarVersion={u.avatarVersion} size="sm" showPresence />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{u.displayName}</span>
                         <span className="block truncate text-xs text-muted-foreground">@{u.username}</span>
@@ -131,6 +131,10 @@ export default function NewGroupDialog({ open, onOpenChange, meId, onCreate }) {
             )}
           </div>
 
+          {members.length === 1 && (
+            <p className="text-sm text-muted-foreground">Chọn thêm ít nhất 1 người nữa.</p>
+          )}
+
           {error && (
             <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
@@ -141,7 +145,7 @@ export default function NewGroupDialog({ open, onOpenChange, meId, onCreate }) {
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               Huỷ
             </Button>
-            <Button type="submit" disabled={busy || !name.trim() || members.length === 0}>
+            <Button type="submit" disabled={busy || !name.trim() || members.length < 2}>
               {busy ? 'Đang tạo…' : `Tạo nhóm${members.length ? ` (${members.length + 1} người)` : ''}`}
             </Button>
           </DialogFooter>

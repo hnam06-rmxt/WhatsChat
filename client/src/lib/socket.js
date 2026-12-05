@@ -3,16 +3,18 @@ import { Client } from '@stomp/stompjs'
 import { API_URL } from './api'
 
 const WS_URL = API_URL.replace(/^http/, 'ws') + '/ws'
+const PRESENCE_TOPIC = '/topic/presence'
+const CHANGES_QUEUE = '/user/queue/conversation-changes'
 
-export function useChatSocket(token, conversationIds, onMessage) {
+export function useChatSocket(token, conversationIds, handlers) {
   const clientRef = useRef(null)
   const subsRef = useRef(new Map())
-  const handlerRef = useRef(onMessage)
+  const handlersRef = useRef(handlers)
   const [status, setStatus] = useState('connecting')
 
   useEffect(() => {
-    handlerRef.current = onMessage
-  }, [onMessage])
+    handlersRef.current = handlers
+  }, [handlers])
 
   useEffect(() => {
     if (!token) return
@@ -26,6 +28,8 @@ export function useChatSocket(token, conversationIds, onMessage) {
       discardWebsocketOnCommFailure: true,
       onConnect: () => {
         subs.clear()
+        client.subscribe(PRESENCE_TOPIC, (frame) => handlersRef.current.onPresence?.(JSON.parse(frame.body)))
+        client.subscribe(CHANGES_QUEUE, (frame) => handlersRef.current.onConversationChange?.(JSON.parse(frame.body)))
         setStatus('online')
       },
     })
@@ -33,7 +37,10 @@ export function useChatSocket(token, conversationIds, onMessage) {
       if (clientRef.current === client) setStatus('offline')
     }
     client.onWebSocketClose = markOffline
-    client.onStompError = markOffline
+    client.onStompError = () => {
+      markOffline()
+      client.forceDisconnect()
+    }
     clientRef.current = client
     client.activate()
     const dropConnection = () => client.forceDisconnect()
@@ -60,7 +67,7 @@ export function useChatSocket(token, conversationIds, onMessage) {
     for (const id of wanted) {
       if (subs.has(id)) continue
       const sub = client.subscribe(`/topic/conversations.${id}`, (frame) => {
-        handlerRef.current(JSON.parse(frame.body))
+        handlersRef.current.onMessage?.(JSON.parse(frame.body))
       })
       subs.set(id, sub)
     }
