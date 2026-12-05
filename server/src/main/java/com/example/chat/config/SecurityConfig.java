@@ -30,7 +30,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/change-password").permitAll()
-                .requestMatchers("/ws/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll() // /ws xac thuc o tang STOMP
+                .requestMatchers("/ws/**", "/error", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll() // /ws xac thuc o tang STOMP; /error de tra dung ma loi thay vi 401
                 .anyRequest().authenticated())
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
