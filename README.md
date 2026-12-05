@@ -32,6 +32,11 @@ Server mặc định gửi qua SMTP local ở `localhost:1025`. Có thể cấu 
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_AUTH`, `SMTP_USERNAME`,
 `SMTP_PASSWORD` và `SMTP_STARTTLS` (bắt buộc STARTTLS nếu đặt `true`).
 
+Gửi mail thật qua Gmail: bật xác minh 2 bước, tạo mật khẩu ứng dụng tại
+https://myaccount.google.com/apppasswords, chép `server/smtp.properties.example` thành
+`server/smtp.properties` rồi điền email và mật khẩu ứng dụng. File này đã nằm trong `.gitignore`.
+Biến môi trường cùng tên sẽ ghi đè giá trị trong file.
+
 ## API chinh
 | Method | Path | Mo ta |
 |---|---|---|
