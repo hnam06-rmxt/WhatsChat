@@ -1,6 +1,7 @@
 package com.example.chat.service;
 
 import com.example.chat.dto.Dtos.ConversationUpdate;
+import com.example.chat.dto.Dtos.MessageAction;
 import com.example.chat.entity.ConversationMember;
 import com.example.chat.repository.ConversationMemberRepository;
 import java.util.List;
@@ -26,11 +27,23 @@ public class ConversationNotifications {
     }
 
     public void changed(Long conversationId) {
-        events.publishEvent(new Update(conversationId, false, memberIds(conversationId)));
+        changed(conversationId, memberIds(conversationId));
+    }
+
+    public void changed(Long conversationId, List<Long> recipients) {
+        events.publishEvent(new Update(conversationId, false, null, null, recipients));
     }
 
     public void closed(Long conversationId, List<Long> recipients) {
-        events.publishEvent(new Update(conversationId, true, recipients));
+        events.publishEvent(new Update(conversationId, true, null, null, recipients));
+    }
+
+    public void messageChanged(Long conversationId, Long messageId, MessageAction action, List<Long> recipients) {
+        events.publishEvent(new Update(conversationId, false, messageId, action, recipients));
+    }
+
+    public void socialChanged(List<Long> recipients) {
+        changed(null, recipients);
     }
 
     public List<Long> memberIds(Long conversationId) {
@@ -39,11 +52,11 @@ public class ConversationNotifications {
 
     @TransactionalEventListener
     public void deliver(Update update) {
-        var body = new ConversationUpdate(update.conversationId(), update.closed());
+        var body = new ConversationUpdate(update.conversationId(), update.closed(), update.messageId(), update.messageAction());
         for (Long userId : update.recipients()) {
             broker.convertAndSendToUser(userId.toString(), QUEUE, body);
         }
     }
 
-    public record Update(Long conversationId, boolean closed, List<Long> recipients) {}
+    public record Update(Long conversationId, boolean closed, Long messageId, MessageAction messageAction, List<Long> recipients) {}
 }

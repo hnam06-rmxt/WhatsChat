@@ -5,20 +5,29 @@ import { useAutoScroll } from "./hooks/useAutoScroll";
 
 interface ChatMessageListProps extends React.HTMLAttributes<HTMLDivElement> {
   smooth?: boolean;
+  manualScroll?: boolean;
 }
 
 const ChatMessageList = React.forwardRef<HTMLDivElement, ChatMessageListProps>(
-  ({ className, children, smooth = false, ...props }, _ref) => {
+  ({ className = "", children, smooth = false, manualScroll = false, ...props }, ref) => {
     const {
       scrollRef,
       isAtBottom,
-      autoScrollEnabled,
       scrollToBottom,
       disableAutoScroll,
     } = useAutoScroll({
       smooth,
       content: children,
     });
+
+    if (manualScroll) {
+      return (
+        <div className={`flex h-full w-full flex-col overflow-y-auto p-4 [overflow-anchor:none] ${className}`}
+          ref={ref} tabIndex={0} aria-label="Lịch sử tin nhắn" {...props}>
+          <div className="flex flex-col gap-6">{children}</div>
+        </div>
+      );
+    }
 
     return (
       <div className="relative w-full h-full">

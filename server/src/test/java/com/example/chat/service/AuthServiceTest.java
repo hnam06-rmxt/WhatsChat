@@ -50,10 +50,11 @@ class AuthServiceTest {
         User user = account.getValue();
         assertTrue(encoder.matches(temporaryPassword, user.getPasswordHash()));
         when(users.findByUsername("alice")).thenReturn(Optional.of(user));
+        when(users.findByEmail("alice@example.test")).thenReturn(Optional.of(user));
         ReflectionTestUtils.setField(user, "id", 42L);
         when(users.findLockedById(42L)).thenReturn(Optional.of(user));
 
-        var firstLogin = auth.login(new LoginRequest("alice", temporaryPassword));
+        var firstLogin = auth.login(new LoginRequest(" ALICE@EXAMPLE.TEST ", temporaryPassword));
         assertTrue(firstLogin.mustChangePassword());
         assertNull(firstLogin.token());
         String changeToken = firstLogin.changePasswordToken();
@@ -77,6 +78,7 @@ class AuthServiceTest {
         assertStatus(HttpStatus.UNAUTHORIZED, change);
         assertThrows(ResponseStatusException.class, () -> auth.login(new LoginRequest("alice", temporaryPassword)));
         assertNotNull(auth.login(new LoginRequest("alice", change.newPassword())).token());
+        assertNotNull(auth.login(new LoginRequest("alice@example.test", change.newPassword())).token());
     }
 
     @Test

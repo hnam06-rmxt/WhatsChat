@@ -21,18 +21,16 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!token || user) return
-    let alive = true
+    const controller = new AbortController()
     api
-      .me()
-      .then((me) => alive && setUser(me))
+      .me(controller.signal)
+      .then((me) => { if (!controller.signal.aborted) setUser(me) })
       .catch((err) => {
-        if (!alive) return
+        if (controller.signal.aborted) return
         if (err.response?.status === 401) logout()
         else setLoadError(true)
       })
-    return () => {
-      alive = false
-    }
+    return () => controller.abort()
   }, [token, user, logout, attempt])
 
   const retry = useCallback(() => {
@@ -47,9 +45,13 @@ export function AuthProvider({ children }) {
     setLoadError(false)
   }, [])
 
+  const updateUser = useCallback((profile) => {
+    setUser((current) => current?.id === profile.id ? profile : current)
+  }, [])
+
   const value = useMemo(
-    () => ({ token, user, loadError, signIn, logout, retry }),
-    [token, user, loadError, signIn, logout, retry],
+    () => ({ token, user, loadError, signIn, logout, retry, updateUser }),
+    [token, user, loadError, signIn, logout, retry, updateUser],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

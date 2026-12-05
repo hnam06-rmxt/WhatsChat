@@ -14,6 +14,8 @@ public class Message {
     @Column(nullable = false, columnDefinition = "text") private String content;
     @Column(name = "file_name", length = 255) private String fileName;
     @Column(name = "file_size") private Long fileSize;
+    @Column(name = "recalled_at") private Instant recalledAt;
+    @Column(name = "edit_version", nullable = false) private long editVersion;
     @Generated
     @Column(name = "created_at", insertable = false, updatable = false) private Instant createdAt;
 
@@ -28,4 +30,15 @@ public class Message {
     public Long getFileSize() { return fileSize; }
     public void setFile(String name, long size) { fileName = name; fileSize = size; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getRecalledAt() { return recalledAt; }
+    public long getEditVersion() { return editVersion; }
+    public void recordEdit() { editVersion++; }
+
+    public void recall(Instant at) {
+        recalledAt = at;
+        content = "";
+        fileName = null;
+        fileSize = null;
+        recordEdit();
+    }
 }

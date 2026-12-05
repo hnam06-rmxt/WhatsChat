@@ -9,6 +9,7 @@ import com.example.chat.repository.ConversationMemberRepository;
 import com.example.chat.repository.ConversationRepository;
 import com.example.chat.repository.UserRepository;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,17 @@ public class GroupService {
         this.users = users;
         this.notifications = notifications;
         this.jdbc = jdbc;
+    }
+
+    @Transactional
+    public void rename(Long id, Long actorId, String name) {
+        Conversation group = requireLockedGroup(id);
+        requireManager(id, actorId);
+        String trimmed = name.strip();
+        if (!Objects.equals(group.getName(), trimmed)) {
+            group.setName(trimmed);
+            notifications.changed(id);
+        }
     }
 
     @Transactional
@@ -74,7 +86,21 @@ public class GroupService {
         if (target.getRole() == Role.OWNER || (target.getRole() == Role.ADMIN && actor != Role.OWNER)) {
             throw forbidden();
         }
+        removeMember(id, target);
+    }
+
+    @Transactional
+    public void leave(Long id, Long actorId) {
+        ConversationMember member = requireMember(lockGroup(id), actorId);
+        if (member.getRole() == Role.OWNER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chủ nhóm có thể xóa nhóm trong phần quản lý");
+        }
+        removeMember(id, member);
+    }
+
+    private void removeMember(Long id, ConversationMember target) {
         members.delete(target);
+        Long userId = target.getUserId();
         jdbc.update("DELETE FROM group_member_requests WHERE conversation_id = ? AND requested_by = ?", id, userId);
         notifications.changed(id);
         notifications.closed(id, List.of(userId));
@@ -110,9 +136,12 @@ public class GroupService {
     }
 
     private Long lockGroup(Long id) {
+        return requireLockedGroup(id).getId();
+    }
+
+    private Conversation requireLockedGroup(Long id) {
         return conversations.findLockedById(id).filter(conversation -> conversation.getType() == Conversation.Type.GROUP)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy nhóm"))
-                .getId();
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy nhóm"));
     }
 
     private ConversationMember requireMember(Long id, Long userId) {

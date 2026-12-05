@@ -53,9 +53,74 @@ public class ConversationController {
         return messages.send(uid(a), id, r.content());
     }
 
+    @GetMapping("/{id}/messages/{messageId}")
+    public MessageDto message(Authentication actor, @PathVariable Long id, @PathVariable Long messageId) {
+        return messages.get(uid(actor), id, messageId);
+    }
+
+    @DeleteMapping("/{id}/messages/{messageId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void hide(Authentication actor, @PathVariable Long id, @PathVariable Long messageId) {
+        messages.hide(uid(actor), id, messageId);
+    }
+
+    @PutMapping("/{id}/messages/{messageId}/recall")
+    public MessageDto recall(Authentication actor, @PathVariable Long id, @PathVariable Long messageId) {
+        return messages.recall(uid(actor), id, messageId);
+    }
+
+    @PutMapping("/{id}/messages/{messageId}/reaction")
+    public MessageDto react(Authentication actor, @PathVariable Long id, @PathVariable Long messageId,
+                            @Valid @RequestBody ReactionRequest request) {
+        return messages.react(uid(actor), id, messageId, request.emoji());
+    }
+
+    @DeleteMapping("/{id}/messages/{messageId}/reaction")
+    public MessageDto removeReaction(Authentication actor, @PathVariable Long id, @PathVariable Long messageId) {
+        return messages.react(uid(actor), id, messageId, null);
+    }
+
     @GetMapping("/{id}/state")
     public ConversationState state(Authentication actor, @PathVariable Long id) {
         return conversations.state(uid(actor), id);
+    }
+
+    @PutMapping("/{id}/nickname")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void nickname(Authentication actor, @PathVariable Long id, @Valid @RequestBody NicknameRequest request) {
+        conversations.updatePeerNickname(uid(actor), id, request.nickname());
+    }
+
+    @PutMapping("/{id}/mute")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void mute(Authentication actor, @PathVariable Long id, @Valid @RequestBody MuteRequest request) {
+        conversations.updateMute(uid(actor), id, request.muted());
+    }
+
+    @PutMapping("/{id}/chat-pin")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void pinChat(Authentication actor, @PathVariable Long id, @Valid @RequestBody ChatPinRequest request) {
+        conversations.setChatPinned(uid(actor), id, request.pinned());
+    }
+
+    @DeleteMapping("/{id}/history")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clearHistory(Authentication actor, @PathVariable Long id) {
+        conversations.clearChat(uid(actor), id);
+    }
+
+    @PutMapping("/{id}/visibility")
+    public ConversationDto reopen(Authentication actor, @PathVariable Long id) {
+        return conversations.reopenChat(uid(actor), id);
+    }
+
+    @GetMapping("/{id}/browse")
+    public List<MessageDto> browse(Authentication actor, @PathVariable Long id,
+                                    @RequestParam MessageService.BrowseKind kind,
+                                    @RequestParam(defaultValue = "") String q,
+                                    @RequestParam(required = false) Long beforeId,
+                                    @RequestParam(defaultValue = "15") int limit) {
+        return messages.browse(uid(actor), id, beforeId, limit, kind, q);
     }
 
     @PostMapping(value = "/{id}/messages/attachment", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -91,5 +156,11 @@ public class ConversationController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void read(Authentication a, @PathVariable Long id, @Valid @RequestBody ReadRequest r) {
         messages.markRead(uid(a), id, r.messageId());
+    }
+
+    @PostMapping("/{id}/delivered")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delivered(Authentication a, @PathVariable Long id, @Valid @RequestBody ReadRequest r) {
+        messages.markDelivered(uid(a), id, r.messageId());
     }
 }

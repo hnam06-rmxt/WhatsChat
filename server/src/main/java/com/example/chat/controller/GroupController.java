@@ -1,6 +1,7 @@
 package com.example.chat.controller;
 
 import com.example.chat.dto.Dtos.DirectRequest;
+import com.example.chat.dto.Dtos.GroupNameRequest;
 import com.example.chat.dto.Dtos.ReviewMemberRequest;
 import com.example.chat.dto.Dtos.RoleRequest;
 import com.example.chat.service.GroupService;
@@ -15,6 +16,12 @@ public class GroupController {
     private final GroupService groups;
 
     public GroupController(GroupService groups) { this.groups = groups; }
+
+    @PutMapping("/name")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void rename(Authentication actor, @PathVariable Long id, @Valid @RequestBody GroupNameRequest request) {
+        groups.rename(id, uid(actor), request.name());
+    }
 
     @PostMapping("/members")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -40,6 +47,10 @@ public class GroupController {
     public void remove(Authentication actor, @PathVariable Long id, @PathVariable Long userId) {
         groups.remove(id, uid(actor), userId);
     }
+
+    @DeleteMapping("/membership")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void leave(Authentication actor, @PathVariable Long id) { groups.leave(id, uid(actor)); }
 
     @PutMapping("/members/{userId}/role")
     @ResponseStatus(HttpStatus.NO_CONTENT)

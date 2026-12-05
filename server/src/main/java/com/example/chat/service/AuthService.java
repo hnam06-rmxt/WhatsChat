@@ -69,7 +69,9 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        User user = users.findByUsername(normalize(request.username()))
+        String login = normalize(request.username());
+        var account = login.contains("@") ? users.findByEmail(login) : users.findByUsername(login);
+        User user = account
                 .filter(candidate -> encoder.matches(request.password(), candidate.getPasswordHash()))
                 .orElseThrow(AuthService::invalidCredentials);
         if (user.mustChangePassword()) {
@@ -89,10 +91,10 @@ public class AuthService {
         String temporaryPassword = request.temporaryPassword();
         if (temporaryPassword.getBytes(StandardCharsets.UTF_8).length > 72
                 || !encoder.matches(temporaryPassword, user.getPasswordHash())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu tạm không đúng");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu trước đó không đúng");
         }
         if (encoder.matches(password, user.getPasswordHash())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải khác mật khẩu tạm");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải khác mật khẩu trước đó");
         }
 
         user.setPasswordHash(encoder.encode(password));
@@ -109,10 +111,10 @@ public class AuthService {
                 .orElseThrow(AuthService::invalidCredentials);
         if (request.currentPassword().getBytes(StandardCharsets.UTF_8).length > 72
                 || !encoder.matches(request.currentPassword(), user.getPasswordHash())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không đúng");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu trước đó không đúng");
         }
         if (encoder.matches(request.newPassword(), user.getPasswordHash())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải khác mật khẩu hiện tại");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải khác mật khẩu trước đó");
         }
         user.setPasswordHash(encoder.encode(request.newPassword()));
     }

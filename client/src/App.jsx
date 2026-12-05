@@ -1,13 +1,15 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth-context'
 import { useTheme } from '@/lib/theme'
 import LoginPage from '@/pages/LoginPage'
 import ChatPage from '@/pages/ChatPage'
+import ProfilePage from '@/pages/ProfilePage'
 
 export default function App() {
   const { token, user, loadError, retry, logout } = useAuth()
   const theme = useTheme()
+  const location = useLocation()
 
   if (token && !user) {
     return (
@@ -31,8 +33,14 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage theme={theme} />} />
-      <Route path="/" element={user ? <ChatPage theme={theme} /> : <Navigate to="/login" replace />} />
+      <Route path="/login" element={user
+        ? <Navigate to={location.state?.next === '/profile' ? '/profile' : '/'} replace />
+        : <LoginPage theme={theme} />} />
+      <Route element={user ? <ChatPage key={user.id} theme={theme} />
+        : <Navigate to="/login" state={{ next: location.pathname }} replace />}>
+        <Route index element={null} />
+        <Route path="profile" element={<ProfilePage />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

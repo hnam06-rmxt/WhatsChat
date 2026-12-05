@@ -3,6 +3,7 @@ package com.example.chat.config;
 import com.example.chat.repository.ConversationMemberRepository;
 import com.example.chat.security.JwtService;
 import com.example.chat.service.ConversationNotifications;
+import com.example.chat.service.CallService;
 import com.example.chat.service.PresenceService;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -106,6 +107,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 } else if (StompCommand.SUBSCRIBE.equals(acc.getCommand())) {
                     if (acc.getUser() == null) throw new MessagingException("Unauthenticated");
                     if (PresenceService.TOPIC.equals(acc.getDestination())
+                            || CallService.SUBSCRIPTION.equals(acc.getDestination())
                             || ConversationNotifications.SUBSCRIPTION.equals(acc.getDestination())) return message;
                     Matcher m = TOPIC.matcher(String.valueOf(acc.getDestination()));
                     if (!m.matches()) throw new MessagingException("Destination not allowed");

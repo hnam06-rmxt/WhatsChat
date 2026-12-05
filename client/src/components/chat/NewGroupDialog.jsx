@@ -22,7 +22,7 @@ export default function NewGroupDialog({ open, onOpenChange, meId, onCreate }) {
   const [members, setMembers] = useState([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const search = useUserSearch(query, meId)
+  const search = useUserSearch(query, meId, { browse: true, enabled: open })
 
   const reset = () => {
     setName('')
@@ -41,6 +41,7 @@ export default function NewGroupDialog({ open, onOpenChange, meId, onCreate }) {
 
   const submit = async (e) => {
     e.preventDefault()
+    if (busy || !name.trim() || members.length < 2) return
     setBusy(true)
     setError('')
     try {
@@ -59,7 +60,7 @@ export default function NewGroupDialog({ open, onOpenChange, meId, onCreate }) {
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>Tạo nhóm</DialogTitle>
-            <DialogDescription>Đặt tên nhóm và chọn ít nhất một người để thêm vào.</DialogDescription>
+            <DialogDescription>Chọn ít nhất hai người khác. Nhóm cần tối thiểu ba người tính cả bạn.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2">
@@ -102,7 +103,10 @@ export default function NewGroupDialog({ open, onOpenChange, meId, onCreate }) {
             {search.active && (
               <div className="max-h-52 space-y-0.5 overflow-y-auto rounded-lg border p-1">
                 {search.loading && <p className="px-2 py-2 text-sm text-muted-foreground">Đang tìm…</p>}
-                {!search.loading && search.results.length === 0 && (
+                {search.error && <p role="alert" className="px-2 text-sm text-destructive">
+                  {search.error} <Button type="button" variant="ghost" size="sm" onClick={search.retry}>Thử lại</Button>
+                </p>}
+                {!search.loading && !search.error && search.results.length === 0 && (
                   <p className="px-2 py-2 text-sm text-muted-foreground">Không có ai khớp.</p>
                 )}
                 {search.results.map((u) => {
@@ -118,7 +122,7 @@ export default function NewGroupDialog({ open, onOpenChange, meId, onCreate }) {
                         picked && 'bg-accent text-accent-foreground hover:bg-accent',
                       )}
                     >
-                      <UserAvatar name={u.displayName} size="sm" />
+                      <UserAvatar name={u.displayName} userId={u.id} version={u.avatarVersion} size="sm" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{u.displayName}</span>
                         <span className="block truncate text-xs text-muted-foreground">@{u.username}</span>
@@ -127,6 +131,7 @@ export default function NewGroupDialog({ open, onOpenChange, meId, onCreate }) {
                     </button>
                   )
                 })}
+                {search.more && <Button type="button" variant="ghost" size="sm" onClick={search.loadMore}>Xem thêm</Button>}
               </div>
             )}
           </div>
@@ -141,7 +146,7 @@ export default function NewGroupDialog({ open, onOpenChange, meId, onCreate }) {
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               Huỷ
             </Button>
-            <Button type="submit" disabled={busy || !name.trim() || members.length === 0}>
+            <Button type="submit" disabled={busy || !name.trim() || members.length < 2}>
               {busy ? 'Đang tạo…' : `Tạo nhóm${members.length ? ` (${members.length + 1} người)` : ''}`}
             </Button>
           </DialogFooter>
