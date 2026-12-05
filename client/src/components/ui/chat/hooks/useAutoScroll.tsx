@@ -64,11 +64,8 @@ export function useAutoScroll(options: UseAutoScrollOptions = {}) {
 
     const atBottom = checkIsAtBottom(scrollRef.current);
 
-    setScrollState((prev) => ({
-      isAtBottom: atBottom,
-      // Re-enable auto-scroll if at the bottom
-      autoScrollEnabled: atBottom ? true : prev.autoScrollEnabled,
-    }));
+    // Cuon khoi day bang bat ky cach nao (chuot, ban phim, keo thanh cuon) thi tat tu cuon
+    setScrollState({ isAtBottom: atBottom, autoScrollEnabled: atBottom });
   }, [checkIsAtBottom]);
 
   useEffect(() => {
@@ -107,6 +104,8 @@ export function useAutoScroll(options: UseAutoScrollOptions = {}) {
     });
 
     resizeObserver.observe(element);
+    // Noi dung cao them (vd anh tai xong) cung giu o cuoi neu dang o cuoi
+    if (element.firstElementChild) resizeObserver.observe(element.firstElementChild);
     return () => resizeObserver.disconnect();
   }, [scrollState.autoScrollEnabled, scrollToBottom]);
 

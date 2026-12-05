@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, setUnauthorizedHandler, tokenStore } from './api'
 import { AuthContext } from './auth-context'
+import { clearAvatarCache } from './avatars'
+import { clearAttachmentCache } from './files'
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => tokenStore.get())
@@ -10,6 +12,8 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     tokenStore.clear()
+    clearAvatarCache()
+    clearAttachmentCache()
     setToken(null)
     setUser(null)
     setLoadError(false)
@@ -41,15 +45,18 @@ export function AuthProvider({ children }) {
   }, [])
 
   const signIn = useCallback((auth) => {
+    if (!auth?.token || !auth.user) throw new Error('Phản hồi đăng nhập thiếu token')
     tokenStore.set(auth.token)
     setUser(auth.user)
     setToken(auth.token)
     setLoadError(false)
   }, [])
 
+  const updateUser = useCallback((next) => setUser((u) => (u ? { ...u, ...next } : u)), [])
+
   const value = useMemo(
-    () => ({ token, user, loadError, signIn, logout, retry }),
-    [token, user, loadError, signIn, logout, retry],
+    () => ({ token, user, loadError, signIn, logout, retry, updateUser }),
+    [token, user, loadError, signIn, logout, retry, updateUser],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

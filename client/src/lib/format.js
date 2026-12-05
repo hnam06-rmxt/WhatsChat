@@ -53,3 +53,9 @@ export function dayKey(value) {
   const d = toDate(value)
   return d ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : ''
 }
+
+export function messageSummary(message) {
+  if (!message) return ''
+  if (message.fileName) return message.content ? `Tệp ${message.fileName}: ${message.content}` : `Tệp ${message.fileName}`
+  return message.content
+}

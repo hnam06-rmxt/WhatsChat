@@ -110,8 +110,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     Matcher m = TOPIC.matcher(String.valueOf(acc.getDestination()));
                     if (!m.matches()) throw new MessagingException("Destination not allowed");
                     Long userId = Long.valueOf(acc.getUser().getName());
-                    if (!members.existsByConversationIdAndUserId(Long.valueOf(m.group(1)), userId))
-                        throw new MessagingException("Not a member");
+                    // Bo qua thay vi tra ERROR: client co the subscribe lai nhom vua roi khi reconnect,
+                    // ERROR frame se lam mat ket noi ca cac subscription hop le.
+                    if (!members.existsByConversationIdAndUserId(Long.valueOf(m.group(1)), userId)) return null;
                 } else if (StompCommand.SEND.equals(acc.getCommand())) {
                     if (acc.getUser() == null || !"/app/chat.send".equals(acc.getDestination())) {
                         throw new MessagingException("Destination not allowed");
